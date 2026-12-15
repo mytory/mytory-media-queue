@@ -43,16 +43,22 @@
 - Download Queue의 기본 동시성은 3이며 사용자가 1~5 범위에서 설정합니다.
 - 일시적 네트워크 오류만 최대 3회 자동 재시도합니다. 무한 재시도를 추가하지 않습니다.
 
+## 다운로드 옵션 변경
+
+- `src/App.tsx`가 보내는 camelCase 요청을 `src-tauri/src/lib.rs`에서 역직렬화하는 테스트를 둡니다. 응답의 작업 필드는 snake_case입니다.
+- 작업별 옵션은 추가 시점에 확정합니다. 새 열은 `src-tauri/migrations/`에 추가하고 `storage.rs`에 등록하며 기존 작업의 동작을 기본값으로 보존합니다.
+- 대기열을 다시 열어도 선택이 유지되고 `service.rs`가 올바른 Downloader 인수를 전달하는지 Simulator로 확인합니다.
+
 ## 테스트와 검사
 
 TDD를 따릅니다. 먼저 실패하는 테스트를 작성하고, 최소 구현으로 통과시킨 뒤 리팩터링합니다. 실제 외부 사이트나 실제 `yt-dlp` 네트워크 다운로드에 의존하지 말고 Downloader Simulator를 사용합니다.
 
-기본 검사는 다음과 같습니다.
+Downloader Simulator 바이너리는 `simulator` 기능을 켠 테스트 빌드에만 포함합니다. 기본 검사는 다음과 같습니다.
 
 ```bash
 npm run build
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
-cargo test --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path src-tauri/Cargo.toml --features simulator
 ```
 
 변경 범위에 맞는 검사만 최소한으로 선택하되, Rust 변경에는 `cargo fmt --check`와 관련 테스트를 포함합니다.
@@ -68,10 +74,10 @@ cargo test --manifest-path src-tauri/Cargo.toml
      - minor: 기능 추가
      - major: 호환성을 깨는 변경
   3. 결정한 버전과 이유를 사용자에게 보고하고 승인을 받습니다.
-  4. 승인 후 `package.json` 버전을 업데이트합니다.
+  4. 승인 후 `package.json`, `src-tauri/Cargo.toml`, `src-tauri/tauri.conf.json`의 버전과 npm·Cargo 잠금 파일의 앱 버전을 일치시킵니다.
   5. `README.md`를 해당 릴리스 내용에 맞게 업데이트합니다.
   6. GitHub Release 설명은 [`docs/RELEASE_TEMPLATE.md`](docs/RELEASE_TEMPLATE.md)를 그대로 사용합니다. 워크플로가 이 파일을 게시하도록 유지하고, 설치 안내 문구를 바꿔야 하면 템플릿과 릴리스 설명을 함께 갱신합니다.
   7. 변경 사항을 커밋합니다.
   8. 사용자가 승인하면 `git tag -a vX.Y.Z -m "Release vX.Y.Z"`로 주석 태그를 생성합니다.
   9. 직접 푸시하지 않고, 사용자에게 `git push origin <branch> --tags` 등 필요한 브랜치·태그 푸시 명령을 안내합니다.
-- 릴리스 태그·푸시는 사용자가 명시적으로 승인한 경우에만 실행합니다.
+- 태그 생성은 별도 승인을 받습니다. 푸시는 사용자가 직접 합니다.
