@@ -87,7 +87,9 @@ fn managed_update_status(
 struct EnqueueDownloadsRequest {
     urls: Vec<String>,
     destination: String,
+    #[serde(alias = "outputPreset")]
     output_preset: Option<OutputPreset>,
+    #[serde(alias = "writeSubs")]
     write_subs: Option<bool>,
     cookies: Option<String>,
 }
@@ -387,4 +389,17 @@ pub fn run() {
         ])
         .run(tauri::generate_context!())
         .expect("error while running Mytory Media Queue");
+}
+
+#[test]
+fn reads_download_options_from_the_frontend_request() {
+    let request: EnqueueDownloadsRequest = serde_json::from_value(serde_json::json!({
+        "urls": ["https://example.test/video"],
+        "destination": "/downloads",
+        "outputPreset": "best_video",
+        "writeSubs": true
+    }))
+    .unwrap();
+    assert_eq!(request.output_preset, Some(OutputPreset::BestVideo));
+    assert_eq!(request.write_subs, Some(true));
 }
