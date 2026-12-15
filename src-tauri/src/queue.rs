@@ -199,37 +199,19 @@ impl DownloadQueue {
         if slots == 0 {
             return Ok(Vec::new());
         }
-        let mut statement = connection.prepare("SELECT id, source_url, destination, output_preset, write_subs, attempt_count FROM download_jobs WHERE status = 'queued' ORDER BY created_at, rowid LIMIT ?1")?;
-        let queued = statement
-            .query_map([slots], |row| {
-                Ok((
-                    row.get::<_, String>(0)?,
-                    row.get::<_, String>(1)?,
-                    row.get::<_, String>(2)?,
-                    row.get::<_, String>(3)?,
-                    row.get::<_, bool>(4)?,
-                    row.get::<_, u32>(5)?,
-                ))
-            })?
-            .collect::<Result<Vec<_>>>()?;
         let transaction = connection.unchecked_transaction()?;
-        let mut jobs = Vec::with_capacity(queued.len());
-        for (id, source_url, destination, output_preset, write_subs, attempt_count) in queued {
-            transaction.execute("UPDATE download_jobs SET status = 'running', updated_at = CURRENT_TIMESTAMP WHERE id = ?1 AND status = 'queued'", [&id])?;
-            jobs.push(QueueJob {
-                id,
-                source_url,
-                destination,
-                output_preset: OutputPreset::from_database(&output_preset),
-                write_subs,
-                status: DownloadStatus::Running,
-                progress_percent: None,
-                speed_bytes_per_second: None,
-                eta_seconds: None,
-                attempt_count,
-                failure_kind: None,
-                diagnostic_log: None,
-            });
+        let mut jobs = transaction
+            .prepare("SELECT * FROM download_jobs WHERE status = 'queued' ORDER BY created_at, rowid LIMIT ?1")?
+            .query_map([slots], QueueJob::from_row)?
+            .collect::<Result<Vec<_>>>()?;
+        for job in &mut jobs {
+            transaction.execute("UPDATE download_jobs SET status = 'running', updated_at = CURRENT_TIMESTAMP WHERE id = ?1 AND status = 'queued'", [&job.id])?;
+            job.status = DownloadStatus::Running;
+            job.progress_percent = None;
+            job.speed_bytes_per_second = None;
+            job.eta_seconds = None;
+            job.failure_kind = None;
+            job.diagnostic_log = None;
         }
         transaction.commit()?;
         Ok(jobs)
@@ -315,34 +297,41 @@ impl DownloadQueue {
 
     pub fn jobs(&self) -> Result<Vec<QueueJob>> {
         let connection = self.connection.lock().expect("queue lock poisoned");
-        let mut statement = connection.prepare("SELECT id, source_url, destination, output_preset, write_subs, status, progress_percent, speed_bytes_per_second, eta_seconds, attempt_count, failure_kind, diagnostic_log FROM download_jobs ORDER BY created_at, rowid")?;
-        let jobs = statement
-            .query_map([], |row| {
-                Ok(QueueJob {
-                    id: row.get(0)?,
-                    source_url: row.get(1)?,
-                    destination: row.get(2)?,
-                    output_preset: OutputPreset::from_database(&row.get::<_, String>(3)?),
-                    write_subs: row.get(4)?,
-                    status: match row.get::<_, String>(5)?.as_str() {
-                        "running" => DownloadStatus::Running,
-                        "completed" => DownloadStatus::Completed,
-                        "failed" => DownloadStatus::Failed,
-                        "cancelled" => DownloadStatus::Cancelled,
-                        _ => DownloadStatus::Queued,
-                    },
-                    progress_percent: row.get(6)?,
-                    speed_bytes_per_second: row.get::<_, Option<i64>>(7)?.map(|value| value as u64),
-                    eta_seconds: row.get::<_, Option<i64>>(8)?.map(|value| value as u64),
-                    attempt_count: row.get(9)?,
-                    failure_kind: row
-                        .get::<_, Option<String>>(10)?
-                        .map(|value| DownloadFailureKind::from_database(&value)),
-                    diagnostic_log: row.get(11)?,
-                })
-            })?
-            .collect();
+        let mut statement =
+            connection.prepare("SELECT * FROM download_jobs ORDER BY created_at, rowid")?;
+        let jobs = statement.query_map([], QueueJob::from_row)?.collect();
         jobs
+    }
+}
+
+impl QueueJob {
+    fn from_row(row: &rusqlite::Row<'_>) -> Result<Self> {
+        Ok(QueueJob {
+            id: row.get("id")?,
+            source_url: row.get("source_url")?,
+            destination: row.get("destination")?,
+            output_preset: OutputPreset::from_database(&row.get::<_, String>("output_preset")?),
+            write_subs: row.get("write_subs")?,
+            status: match row.get::<_, String>("status")?.as_str() {
+                "running" => DownloadStatus::Running,
+                "completed" => DownloadStatus::Completed,
+                "failed" => DownloadStatus::Failed,
+                "cancelled" => DownloadStatus::Cancelled,
+                _ => DownloadStatus::Queued,
+            },
+            progress_percent: row.get("progress_percent")?,
+            speed_bytes_per_second: row
+                .get::<_, Option<i64>>("speed_bytes_per_second")?
+                .map(|value| value as u64),
+            eta_seconds: row
+                .get::<_, Option<i64>>("eta_seconds")?
+                .map(|value| value as u64),
+            attempt_count: row.get("attempt_count")?,
+            failure_kind: row
+                .get::<_, Option<String>>("failure_kind")?
+                .map(|value| DownloadFailureKind::from_database(&value)),
+            diagnostic_log: row.get("diagnostic_log")?,
+        })
     }
 }
 
