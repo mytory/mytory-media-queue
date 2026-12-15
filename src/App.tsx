@@ -268,7 +268,21 @@ function App() {
       <section className="workspace" aria-label="다운로드 작업 영역">
         <form className="add-form" onSubmit={submit}>
           <div className="form-heading"><span>새 작업</span><p>주소를 한 줄에 하나씩 붙여 넣으세요.</p></div>
-          <label className="url-field"><span>미디어 URL</span><textarea ref={urlRef} value={urls} onChange={(event) => setUrls(event.target.value)} placeholder={"https://…\nhttps://…"} required /></label>
+          <label className="url-field">
+            <span>미디어 URL</span>
+            <textarea
+              ref={urlRef}
+              value={urls}
+              onChange={(event) => setUrls(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key !== "Enter" || !event.metaKey || event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                if (!event.repeat && !submitting) event.currentTarget.form?.requestSubmit();
+              }}
+              placeholder={"https://…\nhttps://…"}
+              required
+            />
+          </label>
           <div className="form-options">
             <label className="destination-field"><span>저장 위치</span><div className="destination-picker"><input value={destination} readOnly required /><button type="button" onClick={() => void chooseDestination()}>폴더 선택</button></div></label>
             <fieldset className="extra-files">
@@ -289,6 +303,8 @@ function App() {
             <p>기본 형식: MP4 호환</p>
             <button
               type="submit"
+              aria-keyshortcuts="Meta+Enter"
+              title={navigator.platform.startsWith("Mac") ? "대기열에 추가 (⌘+Enter)" : undefined}
               disabled={submitting}
               onMouseDown={(event) => {
                 // Keep focus in the URL field until WebKit dispatches the click.
