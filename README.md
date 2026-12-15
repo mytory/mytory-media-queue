@@ -2,7 +2,7 @@
 
 Mytory Media Queue는 [yt-dlp](https://github.com/yt-dlp/yt-dlp)와 FFmpeg을 번들로 사용하는 로컬 우선 데스크톱 미디어 다운로드 도구입니다. 제3자 소프트웨어의 라이선스와 고지는 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)를 참고하세요.
 
-> **v1.1.0** 대기열에 추가할 때 ‘부가 파일’에서 ‘썸네일 저장’을 끌 수 있습니다. 기본값은 켜짐이며 앱을 다시 열어도 각 작업의 선택이 유지됩니다. 선택한 출력 형식과 자막 설정이 다운로드에 반영되지 않던 문제도 수정했습니다.
+> **v1.2.0** macOS에서 미디어 URL을 붙여 넣고 **⌘ + Enter**를 누르면 대기열에 추가됩니다. Enter만 누르면 줄이 바뀝니다. ‘대기열에 추가’ 버튼을 누르는 순간 URL 입력란에서 포커스가 빠지던 동작도 수정했습니다.
 
 ## 목표
 
@@ -46,6 +46,7 @@ npm run tauri dev
 ## 검사
 
 ```bash
+npm test
 npm run build
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
 cargo test --manifest-path src-tauri/Cargo.toml --features simulator
