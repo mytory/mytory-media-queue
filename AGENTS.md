@@ -4,7 +4,7 @@
 
 ## 커밋 규칙
 
-- 푸시는 절대 스스로 하지 않습니다.
+- 사용자가 푸시를 명시적으로 승인하면 해당 브랜치와 태그만 푸시합니다.
 - 태그를 임의로 생성·이동하지 않습니다. 사용자가 명시적으로 지시할 때만 처리합니다.
 
 ## 대화 및 수정 규칙
@@ -79,5 +79,5 @@ cargo test --manifest-path src-tauri/Cargo.toml --features simulator
   6. GitHub Release 설명은 [`docs/RELEASE_TEMPLATE.md`](docs/RELEASE_TEMPLATE.md)를 그대로 사용합니다. 워크플로가 이 파일을 게시하도록 유지하고, 설치 안내 문구를 바꿔야 하면 템플릿과 릴리스 설명을 함께 갱신합니다.
   7. 변경 사항을 커밋합니다.
   8. 사용자가 승인하면 `git tag -a vX.Y.Z -m "Release vX.Y.Z"`로 주석 태그를 생성합니다.
-  9. 직접 푸시하지 않고, 사용자에게 `git push origin <branch> --tags` 등 필요한 브랜치·태그 푸시 명령을 안내합니다.
-- 태그 생성은 별도 승인을 받습니다. 푸시는 사용자가 직접 합니다.
+  9. 푸시 승인을 받으면 `git push origin <branch> vX.Y.Z`로 출시 브랜치와 해당 태그를 푸시합니다.
+  10. GitHub Actions 빌드 결과와 GitHub Release에 게시된 설치 파일을 확인합니다.
