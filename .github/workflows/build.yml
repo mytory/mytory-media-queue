@@ -4,6 +4,11 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+    inputs:
+      intel_mac:
+        description: Build the Universal DMG on an Intel Mac
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -40,7 +45,7 @@ jobs:
             bundle_files: |
               src-tauri/target/release/bundle/appimage/*.AppImage
               src-tauri/target/release/bundle/deb/*.deb
-    runs-on: ${{ matrix.platform }}
+    runs-on: ${{ inputs.intel_mac && matrix.platform == 'macos-15' && 'macos-15-intel' || matrix.platform }}
     steps:
       - uses: actions/checkout@v4
 

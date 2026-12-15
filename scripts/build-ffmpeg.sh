@@ -28,6 +28,9 @@ build_one() {
   local arch="$1" output_suffix="$2" extension="$3"
   local source="$WORK/source-$arch"
   shift 3
+  if [[ "$arch" == arm64 && "$(uname -m)" == x86_64 ]]; then
+    set -- "$@" --enable-cross-compile --target-os=darwin
+  fi
 
   mkdir "$source"
   tar -xJf "$ARCHIVE" -C "$source" --strip-components=1
