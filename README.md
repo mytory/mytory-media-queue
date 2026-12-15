@@ -22,7 +22,7 @@ Mytory Media Queue는 [yt-dlp](https://github.com/yt-dlp/yt-dlp)와 FFmpeg을 �
 - 앱 시작 시 중단된 `running` 작업을 `queued`로 복구
 - 1~5 범위의 동시성 설정(기본 3) 및 FIFO 슬롯 할당 기반
 - 실행 중인 Downloader 프로세스까지 종료하는 취소·제거, 사용자 재시도
-- 썸네일 기본 저장, 선택형 자막(한국어·영어, `.vtt`), 쿠키 파일(`cookies.txt`) 전달
+- 선택형 썸네일 저장(기본 켜짐), 선택형 자막(한국어·영어, `.vtt`), 쿠키 파일(`cookies.txt`) 전달
 - 일시적 네트워크 오류 자동 재시도(최대 3회), 그 외 실패는 정제된 진단 로그 저장·복사·결과 폴더 열기
 - 완료·실패·취소 이력 지우기(파일은 삭제하지 않음)와 90일 이전 완료 이력 정리
 - 셸을 만들지 않고 Bundled Python의 `python -m yt_dlp`, 고정 `--js-runtimes deno:<절대 경로>`, 고정 `PYTHONPATH`와 인수 목록으로 Downloader 프로세스를 실행하는 `DownloaderRunner`
@@ -48,7 +48,7 @@ npm run tauri dev
 ```bash
 npm run build
 cargo fmt --manifest-path src-tauri/Cargo.toml --check
-cargo test --manifest-path src-tauri/Cargo.toml
+cargo test --manifest-path src-tauri/Cargo.toml --features simulator
 ```
 
 테스트는 실제 yt-dlp나 외부 사이트를 호출하지 않습니다. `Downloader Simulator`가 독립 프로세스로 진행률, 성공, 일시 네트워크 실패, 권한 실패, 중단을 결정적으로 출력합니다.

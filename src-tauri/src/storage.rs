@@ -13,6 +13,10 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "0003_subtitles",
         include_str!("../migrations/0003_subtitles.sql"),
     ),
+    (
+        "0004_thumbnail",
+        include_str!("../migrations/0004_thumbnail.sql"),
+    ),
 ];
 
 pub fn migrate(connection: &mut Connection) -> Result<()> {

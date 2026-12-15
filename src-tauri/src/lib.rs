@@ -91,6 +91,8 @@ struct EnqueueDownloadsRequest {
     output_preset: Option<OutputPreset>,
     #[serde(alias = "writeSubs")]
     write_subs: Option<bool>,
+    #[serde(alias = "writeThumbnail")]
+    write_thumbnail: Option<bool>,
     cookies: Option<String>,
 }
 
@@ -106,6 +108,7 @@ fn enqueue_downloads(
             Path::new(&request.destination),
             request.output_preset.unwrap_or(OutputPreset::Mp4Compatible),
             request.write_subs.unwrap_or(false),
+            request.write_thumbnail.unwrap_or(true),
         )
         .map_err(|error| error.to_string())?;
     if let Some(cookies) = request.cookies {
@@ -397,9 +400,11 @@ fn reads_download_options_from_the_frontend_request() {
         "urls": ["https://example.test/video"],
         "destination": "/downloads",
         "outputPreset": "best_video",
-        "writeSubs": true
+        "writeSubs": true,
+        "writeThumbnail": false
     }))
     .unwrap();
     assert_eq!(request.output_preset, Some(OutputPreset::BestVideo));
     assert_eq!(request.write_subs, Some(true));
+    assert_eq!(request.write_thumbnail, Some(false));
 }

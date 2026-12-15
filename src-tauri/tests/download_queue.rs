@@ -87,6 +87,7 @@ fn persists_the_subtitle_flag_and_failure_details() {
             Path::new("/downloads"),
             OutputPreset::Mp4Compatible,
             true,
+            true,
         )
         .unwrap()
         .remove(0);

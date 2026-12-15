@@ -1,0 +1,1 @@
+ALTER TABLE download_jobs ADD COLUMN write_thumbnail INTEGER NOT NULL DEFAULT 1;

@@ -141,3 +141,36 @@ fn cancels_a_running_download_without_rescheduling_it() {
     thread::sleep(Duration::from_millis(2100));
     assert_eq!(queue.jobs().unwrap()[0].status, DownloadStatus::Cancelled);
 }
+
+#[test]
+fn restores_subtitles_without_thumbnail_after_reopening_queue() {
+    let path = std::env::temp_dir().join(format!("{}.sqlite", uuid::Uuid::new_v4()));
+    DownloadQueue::open(&path)
+        .unwrap()
+        .enqueue_with_options(
+            &["simulator://subs-only".into()],
+            Path::new("/downloads"),
+            mytory_media_queue_lib::OutputPreset::Mp4Compatible,
+            true,
+            false,
+        )
+        .unwrap();
+    let queue = Arc::new(DownloadQueue::open(&path).unwrap());
+    let job = queue.jobs().unwrap().remove(0);
+    assert!(job.write_subs);
+    assert!(!job.write_thumbnail);
+    let simulator = std::path::PathBuf::from(env!("CARGO_BIN_EXE_downloader-simulator"));
+    let service = DownloadService::new(queue.clone(), simulator);
+    service.start_available().unwrap();
+    for _ in 0..100 {
+        if queue.jobs().unwrap()[0].status != DownloadStatus::Running {
+            break;
+        }
+        thread::sleep(Duration::from_millis(20));
+    }
+    let finished = queue.jobs().unwrap().remove(0);
+    drop(service);
+    drop(queue);
+    std::fs::remove_file(path).unwrap();
+    assert_eq!(finished.status, DownloadStatus::Completed, "{finished:?}");
+}

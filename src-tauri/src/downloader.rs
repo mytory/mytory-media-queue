@@ -55,6 +55,11 @@ impl DownloaderRequest {
         self
     }
 
+    pub fn with_thumbnail(mut self, write_thumbnail: bool) -> Self {
+        self.write_thumbnail = write_thumbnail;
+        self
+    }
+
     pub fn with_subtitles(mut self, write_subs: bool) -> Self {
         self.write_subs = write_subs;
         self

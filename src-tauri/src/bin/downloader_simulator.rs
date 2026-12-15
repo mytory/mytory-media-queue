@@ -19,9 +19,10 @@ fn main() {
     if !arguments.iter().any(|argument| argument == "--newline")
         || !arguments.iter().any(|argument| argument == "-o")
         || !arguments.iter().any(|argument| argument == "--")
-        || !arguments
+        || arguments
             .iter()
             .any(|argument| argument == "--write-thumbnail")
+            != (url != "simulator://subs-only")
         || !has_expected_progress_template
         || !has_expected_output_template
     {
@@ -77,7 +78,7 @@ fn main() {
             );
             println!("MYTORY_PROGRESS:524288:1048576:NA:1048576:12");
         }
-        "simulator://subs" => {
+        "simulator://subs" | "simulator://subs-only" => {
             require_args(
                 &arguments,
                 &[

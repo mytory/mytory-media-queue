@@ -70,6 +70,7 @@ impl DownloadService {
                 let request = DownloaderRequest::new(&job.source_url, &job.destination)
                     .with_preset(job.output_preset.clone())
                     .with_subtitles(job.write_subs)
+                    .with_thumbnail(job.write_thumbnail)
                     .with_cookies(cookies)
                     .with_ffmpeg_location(service.ffmpeg_dir.clone());
                 let result = DownloaderRunner::with_command(service.command.clone())

@@ -52,6 +52,7 @@ pub struct QueueJob {
     pub destination: String,
     pub output_preset: OutputPreset,
     pub write_subs: bool,
+    pub write_thumbnail: bool,
     pub status: DownloadStatus,
     pub progress_percent: Option<f64>,
     pub speed_bytes_per_second: Option<u64>,
@@ -84,7 +85,7 @@ impl DownloadQueue {
     }
 
     pub fn enqueue(&self, urls: &[String], destination: &Path) -> Result<Vec<QueueJob>> {
-        self.enqueue_with_options(urls, destination, OutputPreset::Mp4Compatible, false)
+        self.enqueue_with_options(urls, destination, OutputPreset::Mp4Compatible, false, true)
     }
 
     pub fn enqueue_with_preset(
@@ -93,7 +94,7 @@ impl DownloadQueue {
         destination: &Path,
         output_preset: OutputPreset,
     ) -> Result<Vec<QueueJob>> {
-        self.enqueue_with_options(urls, destination, output_preset, false)
+        self.enqueue_with_options(urls, destination, output_preset, false, true)
     }
 
     pub fn enqueue_with_options(
@@ -102,6 +103,7 @@ impl DownloadQueue {
         destination: &Path,
         output_preset: OutputPreset,
         write_subs: bool,
+        write_thumbnail: bool,
     ) -> Result<Vec<QueueJob>> {
         let destination = destination.to_string_lossy().into_owned();
         let connection = self.connection.lock().expect("queue lock poisoned");
@@ -113,8 +115,8 @@ impl DownloadQueue {
             }
             let id = format!("job-{}", Uuid::new_v4());
             transaction.execute(
-                "INSERT INTO download_jobs (id, source_url, destination, output_preset, write_subs, status, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, 'queued', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
-                params![id, url, destination, output_preset.database_value(), write_subs],
+                "INSERT INTO download_jobs (id, source_url, destination, output_preset, write_subs, write_thumbnail, status, created_at, updated_at) VALUES (?1, ?2, ?3, ?4, ?5, ?6, 'queued', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)",
+                params![id, url, destination, output_preset.database_value(), write_subs, write_thumbnail],
             )?;
             jobs.push(QueueJob {
                 id,
@@ -122,6 +124,7 @@ impl DownloadQueue {
                 destination: destination.clone(),
                 output_preset: output_preset.clone(),
                 write_subs,
+                write_thumbnail,
                 status: DownloadStatus::Queued,
                 progress_percent: None,
                 speed_bytes_per_second: None,
@@ -312,6 +315,7 @@ impl QueueJob {
             destination: row.get("destination")?,
             output_preset: OutputPreset::from_database(&row.get::<_, String>("output_preset")?),
             write_subs: row.get("write_subs")?,
+            write_thumbnail: row.get("write_thumbnail")?,
             status: match row.get::<_, String>("status")?.as_str() {
                 "running" => DownloadStatus::Running,
                 "completed" => DownloadStatus::Completed,

@@ -17,6 +17,7 @@ type QueueJob = {
   source_url: string;
   destination: string;
   output_preset: OutputPreset;
+  write_thumbnail: boolean;
   write_subs: boolean;
   status: DownloadStatus;
   progress_percent: number | null;
@@ -42,6 +43,7 @@ function App() {
   const [concurrency, setConcurrency] = useState(3);
   const [updateStatus, setUpdateStatus] = useState<ManagedUpdateStatus | null>(null);
   const [outputPreset, setOutputPreset] = useState<OutputPreset>("mp4_compatible");
+  const [writeThumbnail, setWriteThumbnail] = useState(true);
   const [writeSubs, setWriteSubs] = useState(false);
   const [cookies, setCookies] = useState("");
   const [error, setError] = useState("");
@@ -89,6 +91,7 @@ function App() {
           urls: entries,
           destination: normalizedDestination,
           outputPreset,
+          writeThumbnail,
           writeSubs,
           cookies: cookies || null,
         },
@@ -267,11 +270,21 @@ function App() {
           <label className="url-field"><span>미디어 URL</span><textarea value={urls} onChange={(event) => setUrls(event.target.value)} placeholder={"https://…\nhttps://…"} required /></label>
           <div className="form-options">
             <label className="destination-field"><span>저장 위치</span><div className="destination-picker"><input value={destination} readOnly required /><button type="button" onClick={() => void chooseDestination()}>폴더 선택</button></div></label>
-            <label className="subs-field"><span>부가 파일</span><label className="subs-toggle"><input type="checkbox" checked={writeSubs} onChange={(event) => setWriteSubs(event.target.checked)} /><span>자막 저장 · 한국어·영어 (.vtt)</span></label></label>
+            <fieldset className="extra-files">
+              <legend>부가 파일</legend>
+              <label>
+                <input type="checkbox" checked={writeThumbnail} onChange={(event) => setWriteThumbnail(event.target.checked)} />
+                썸네일 저장
+              </label>
+              <label>
+                <input type="checkbox" checked={writeSubs} onChange={(event) => setWriteSubs(event.target.checked)} />
+                자막 저장 · 한국어·영어 (.vtt)
+              </label>
+            </fieldset>
             <label><span>형식</span><select value={outputPreset} onChange={(event) => setOutputPreset(event.target.value as OutputPreset)}><option value="mp4_compatible">MP4 호환 우선</option><option value="best_video">최고 품질 영상</option><option value="original_audio">원본 품질 오디오</option><option value="mp3_320">MP3 320kbps</option></select></label>
             <label className="concurrency"><span>동시 작업</span><select value={concurrency} onChange={(event) => void updateConcurrency(Number(event.target.value))}>{[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>{value}개</option>)}</select></label>
           </div>
-          <div className="form-footer"><p>기본 형식: MP4 호환 · 썸네일 저장</p><button type="submit" disabled={submitting}>{submitting ? "대기열에 넣는 중" : "대기열에 추가"}<span>→</span></button></div>
+          <div className="form-footer"><p>기본 형식: MP4 호환</p><button type="submit" disabled={submitting}>{submitting ? "대기열에 넣는 중" : "대기열에 추가"}<span>→</span></button></div>
           <label className="cookie-field"><span>로그인 쿠키 (선택)</span><div className="cookie-picker"><button type="button" onClick={() => void chooseCookies()} title={cookies}>{cookies ? cookies.split(/[\\/]/).pop() : "cookies.txt 선택"}</button>{cookies ? <button type="button" onClick={() => setCookies("")}>해제</button> : null}</div></label>
         </form>
 
